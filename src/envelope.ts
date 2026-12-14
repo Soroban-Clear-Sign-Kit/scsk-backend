@@ -282,8 +282,10 @@ export function parseEnvelope(
   let invokeCount = 0;
   const parsedOperations = operations.map((op) => {
     const isInvoke = op.type === "invokeHostFunction";
+    const isFootprint =
+      op.type === "extendFootprintTtl" || op.type === "restoreFootprint";
     if (isInvoke) invokeCount++;
-    if (!isInvoke) {
+    if (!isInvoke && !isFootprint) {
       warnings.push({
         code: "CLASSIC_OP_NOT_DECODED",
         message: `Classic operation ${op.type} not decoded`,
@@ -291,7 +293,7 @@ export function parseEnvelope(
     }
     return {
       type: op.type,
-      decoded: isInvoke,
+      decoded: isInvoke || isFootprint,
       raw: op,
     };
   });

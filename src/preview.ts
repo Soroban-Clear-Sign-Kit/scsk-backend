@@ -21,6 +21,7 @@ import { computeRisk } from "./risk.js";
 import { sanitizeRecursive } from "./sanitize.js";
 import { generateSummary } from "./summary.js";
 import { decodeClassicOperations } from "./classic.js";
+import { decodeFootprintOperations } from "./footprint.js";
 import { LocaleStrings } from "./locales/en.js";
 
 export interface BuildPreviewInput {
@@ -152,7 +153,10 @@ export async function buildPreview(
 
     let invocation: Invocation | undefined;
     const op = innerTx.operations[0];
-    if (op) {
+    const isFootprintOnly =
+      op &&
+      (op.type === "extendFootprintTtl" || op.type === "restoreFootprint");
+    if (op && !isFootprintOnly) {
       const invOpts: SpecLoaderOptions = {
         networkPassphrase: input.networkPassphrase,
         rpcUrl: input.rpcUrl,
@@ -299,6 +303,10 @@ export async function buildPreview(
     addWarning(intentResult.warnings);
 
     const classicOperations = decodeClassicOperations(innerTx.operations);
+    const footprintOperations = decodeFootprintOperations(
+      innerTx.operations,
+      innerTx,
+    );
 
     const summary = generateSummary(
       invocation,
@@ -308,6 +316,7 @@ export async function buildPreview(
       input.signerAddress,
       input.options?.localeStrings,
       classicOperations,
+      footprintOperations,
     );
 
     const hasIntentMismatch = intentResult.warnings.some(
@@ -352,6 +361,7 @@ export async function buildPreview(
       },
       invocation,
       ...(classicOperations.length > 0 ? { classicOperations } : {}),
+      ...(footprintOperations.length > 0 ? { footprintOperations } : {}),
       auth,
       simulation: {
         status: simulation.status,

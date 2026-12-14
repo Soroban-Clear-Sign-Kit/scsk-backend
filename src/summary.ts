@@ -2,6 +2,10 @@ import { Invocation, AuthEntry, AuthNode, BalanceDelta } from "./types.js";
 import { SimulationResult } from "./simulate.js";
 import { en, LocaleStrings } from "./locales/en.js";
 import { ClassicOperationSummary, formatClassicOperation } from "./classic.js";
+import {
+  FootprintOperationSummary,
+  formatFootprintOperation,
+} from "./footprint.js";
 
 export function generateSummary(
   invocation: Invocation | undefined,
@@ -11,12 +15,19 @@ export function generateSummary(
   signerAddress?: string,
   locales: LocaleStrings = en,
   classicOperations?: ClassicOperationSummary[],
+  footprintOperations?: FootprintOperationSummary[],
 ): string[] {
   const summary: string[] = [];
 
   if (classicOperations && classicOperations.length > 0) {
     for (const op of classicOperations) {
       summary.push(formatClassicOperation(op, locales));
+    }
+  }
+
+  if (footprintOperations && footprintOperations.length > 0) {
+    for (const op of footprintOperations) {
+      summary.push(formatFootprintOperation(op, locales));
     }
   }
 

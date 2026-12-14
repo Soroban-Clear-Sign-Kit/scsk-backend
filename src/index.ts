@@ -20,3 +20,4 @@ export * from "./preview.js";
 export * from "./accessors.js";
 export * from "./schemas.js";
 export * from "./classic.js";
+export * from "./footprint.js";

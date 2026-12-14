@@ -24,6 +24,10 @@ export const en = {
   classicChangeTrust: (asset: string, limit: string) =>
     `Set trustline for ${asset} (limit ${limit})`,
   classicRevokeTrust: (asset: string) => `Remove trustline for ${asset}`,
+  extendFootprintTtl: (extendTo: number, entryCount: number) =>
+    `Extend TTL to ${extendTo} ledgers for ${entryCount} ledger ${entryCount === 1 ? "entry" : "entries"}`,
+  restoreFootprint: (entryCount: number) =>
+    `Restore ${entryCount} archived ledger ${entryCount === 1 ? "entry" : "entries"}`,
 };
 
 export type LocaleStrings = typeof en;

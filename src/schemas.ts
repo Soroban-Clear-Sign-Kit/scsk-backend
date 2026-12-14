@@ -182,6 +182,20 @@ export const ClassicOperationSummarySchema = z.discriminatedUnion("type", [
   }),
 ]);
 
+export const FootprintOperationSummarySchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("extendFootprintTtl"),
+    extendTo: z.number(),
+    readOnlyKeys: z.array(z.string()),
+    source: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("restoreFootprint"),
+    readWriteKeys: z.array(z.string()),
+    source: z.string().optional(),
+  }),
+]);
+
 /**
  * Zod schema for ClearSignPreview.
  */
@@ -239,6 +253,7 @@ export const ClearSignPreviewSchema = z.object({
   }),
   invocation: InvocationSchema.optional(),
   classicOperations: z.array(ClassicOperationSummarySchema).optional(),
+  footprintOperations: z.array(FootprintOperationSummarySchema).optional(),
   auth: z.array(AuthEntrySchema),
   simulation: z.object({
     status: z.enum([

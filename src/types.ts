@@ -1,4 +1,5 @@
 import type { ClassicOperationSummary } from "./classic.js";
+import type { FootprintOperationSummary } from "./footprint.js";
 
 export type DisplayValue =
   | { kind: "bool"; value: boolean }
@@ -119,6 +120,7 @@ export interface ClearSignPreview {
   };
   invocation?: Invocation;
   classicOperations?: ClassicOperationSummary[];
+  footprintOperations?: FootprintOperationSummary[];
   auth: AuthEntry[];
   simulation: {
     status: "success" | "failed" | "needs-restore" | "unavailable" | "skipped";
