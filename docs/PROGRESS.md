@@ -1,5 +1,7 @@
 # Progress Log
 
+> **Scope note:** This repository (`scsk-backend`) contains the standalone `@clearsign/core` TypeScript engine. Earlier phases referencing `@clearsign/react`, `@clearsign/vue`, and the Vite demo were split into the separate frontend repository.
+
 ## Phase 0: Environment and Repository Bootstrap
 
 - **Status:** Complete

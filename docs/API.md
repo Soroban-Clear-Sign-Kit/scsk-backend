@@ -14,6 +14,8 @@ The primary orchestration function that runs the entire clear-sign pipeline: env
 - `input.signerAddress` (string, optional): The address of the user who is signing. Highlights balance changes and intent verification for this specific user.
 - `input.intent` (Intent, optional): The structured app intent to verify against the decoded transaction.
 - `input.specs` (Record<string, Buffer | Uint8Array>, optional): Injected contract Wasm bytes by contract ID to skip network fetches.
+- `input.policy` (PolicyConfig | boolean, optional): When `true` or a `PolicyConfig` object, runs `evaluatePolicy` on the decoded invocation and merges policy warnings into the preview.
+- `input.knownSpenders` (ReadonlyArray<string> | ReadonlySet<string>, optional): Trusted spender addresses passed to `new-spender-approval` when `input.policy` is enabled.
 - `input.options` (object, optional):
   - `minAuthValidityLedgers` (number): Default 12. Warns if auth entries expire sooner than this.
   - `feeWarningMultiplier` (number): Default 10. Warns if envelope fee > multiplier * simulated minResourceFee.
@@ -150,6 +152,13 @@ interface ClearSignPreview {
     feeBump?: { feeSource: string; fee: string };
     memo?: { type: string; value: string };
     timeBounds?: { min: string; max: string };
+    preconditions?: {
+      ledgerBounds?: { minLedger: number; maxLedger: number };
+      minAccountSequence?: string;
+      minAccountSequenceAge?: string;
+      minAccountSequenceLedgerGap?: number;
+      extraSigners?: string[];
+    };
     operations: { type: string; decoded: boolean }[];
   };
   invocation?: Invocation;
