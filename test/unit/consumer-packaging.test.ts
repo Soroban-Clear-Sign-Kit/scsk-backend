@@ -5,6 +5,7 @@ import path from "path";
 
 const EXPECTED_FUNCTIONS = [
   "buildPreview",
+  "clearTokenMetadataCache",
   "computeRisk",
   "decodeAuthEntries",
   "decodeClassicOperation",
