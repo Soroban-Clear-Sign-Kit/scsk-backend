@@ -55,7 +55,7 @@ function makeApproveInvocation(
 }
 
 describe("Policy Layer & Built-in Rules", () => {
-  it("exports all 6 built-in rules in canonical order", () => {
+  it("exports all 7 built-in rules in canonical order", () => {
     expect(BUILTIN_RULES.map((r) => r.id)).toEqual([
       "unlimited-approval",
       "new-spender-approval",
@@ -63,6 +63,7 @@ describe("Policy Layer & Built-in Rules", () => {
       "admin-change",
       "wasm-update",
       "unknown-function-no-spec",
+      "flash-loan-callback",
     ]);
   });
 
@@ -441,6 +442,59 @@ describe("Policy Layer & Built-in Rules", () => {
         ruleId: "broken-rule",
         severity: "blocked",
       });
+    });
+
+    it("flags flash loan and callback invocations with FLASH_LOAN_CALLBACK (review)", () => {
+      for (const fn of [
+        "flash_loan",
+        "flash_borrow",
+        "flash_mint",
+        "on_flash_loan",
+        "execute_operation",
+      ]) {
+        const inv: Invocation = {
+          contractId: TOKEN_CONTRACT,
+          functionName: fn,
+          specSource: "wasm",
+          args: [],
+        };
+        const warnings = evaluatePolicy(inv);
+        expect(warnings).toContainEqual(
+          expect.objectContaining({
+            code: "FLASH_LOAN_CALLBACK",
+            ruleId: "flash-loan-callback",
+            severity: "review",
+          }),
+        );
+      }
+
+      const safeWarnings = evaluatePolicy({
+        contractId: TOKEN_CONTRACT,
+        functionName: "transfer",
+        specSource: "sac-builtin",
+        args: [],
+      });
+      expect(safeWarnings.some((w) => w.code === "FLASH_LOAN_CALLBACK")).toBe(
+        false,
+      );
+
+      const suppressed = evaluatePolicy(
+        {
+          contractId: TOKEN_CONTRACT,
+          functionName: "flash_loan",
+          specSource: "wasm",
+          args: [],
+        },
+        {
+          overrides: {
+            "flash-loan-callback": {
+              enabled: false,
+              allowSeverityDowngrade: true,
+            },
+          },
+        },
+      );
+      expect(suppressed).toEqual([]);
     });
   });
 });

@@ -88,6 +88,14 @@ export const WASM_UPDATE_FUNCTIONS = new Set([
   "Upload contract code",
 ]);
 
+export const FLASH_LOAN_FUNCTIONS = new Set([
+  "flash_loan",
+  "flash_borrow",
+  "flash_mint",
+  "on_flash_loan",
+  "execute_operation",
+]);
+
 function normalizeContext(input: unknown): PolicyContext | null {
   if (!input || typeof input !== "object") return null;
   const obj = input as Record<string, unknown>;
@@ -438,6 +446,31 @@ export const unknownFunctionNoSpecRule: Rule = {
   },
 };
 
+/**
+ * Built-in Rule 7: Flash loan or reentrancy callback invocation (`review`).
+ */
+export const flashLoanCallbackRule: Rule = {
+  id: "flash-loan-callback",
+  defaultSeverity: "review",
+  evaluate(rawCtx: PolicyContext): PolicyWarning[] {
+    const ctx = normalizeContext(rawCtx);
+    if (!ctx) return [];
+    const { invocation } = ctx;
+    if (FLASH_LOAN_FUNCTIONS.has(invocation.functionName.toLowerCase())) {
+      return [
+        {
+          code: "FLASH_LOAN_CALLBACK",
+          ruleId: "flash-loan-callback",
+          severity: "review",
+          message: `Invocation calls flash loan or external callback function (${invocation.functionName})`,
+          path: "functionName",
+        },
+      ];
+    }
+    return [];
+  },
+};
+
 /** Default ordered list of built-in policy rules. */
 export const BUILTIN_RULES: ReadonlyArray<Rule> = [
   unlimitedApprovalRule,
@@ -446,6 +479,7 @@ export const BUILTIN_RULES: ReadonlyArray<Rule> = [
   adminChangeRule,
   wasmUpdateRule,
   unknownFunctionNoSpecRule,
+  flashLoanCallbackRule,
 ];
 
 const SEVERITY_RANK: Record<PolicySeverityOption, number> = {

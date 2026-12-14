@@ -36,6 +36,7 @@ export enum WarningCodeEnum {
   TRANSFER_FROM = "TRANSFER_FROM",
   ADMIN_CHANGE = "ADMIN_CHANGE",
   CONTRACT_WASM_UPDATE = "CONTRACT_WASM_UPDATE",
+  FLASH_LOAN_CALLBACK = "FLASH_LOAN_CALLBACK",
   INTERNAL_ERROR = "INTERNAL_ERROR",
 }
 
@@ -77,6 +78,7 @@ export const WARNING_SEVERITY: Record<WarningCode, WarningSeverity> = {
   TRANSFER_FROM: "review",
   ADMIN_CHANGE: "blocked",
   CONTRACT_WASM_UPDATE: "blocked",
+  FLASH_LOAN_CALLBACK: "review",
   INTERNAL_ERROR: "blocked",
 };
 

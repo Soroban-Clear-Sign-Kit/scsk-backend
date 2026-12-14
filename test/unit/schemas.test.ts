@@ -65,6 +65,7 @@ describe("Runtime Schemas & Stable Warning Contract", () => {
         "TRANSFER_FROM",
         "ADMIN_CHANGE",
         "CONTRACT_WASM_UPDATE",
+        "FLASH_LOAN_CALLBACK",
         "INTERNAL_ERROR",
       ].sort();
 

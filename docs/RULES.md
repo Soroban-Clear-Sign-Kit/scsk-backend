@@ -34,7 +34,7 @@ export interface Rule {
 
 ## Built-In Rules & Rationale
 
-`BUILTIN_RULES` runs six built-in rules in canonical order:
+`BUILTIN_RULES` runs seven built-in rules in canonical order:
 
 | #   | Rule ID                    | Warning Code           | Default Severity | Trigger Condition                                                                                                                                      | Security Rationale                                                                                                                                                                    |
 | --- | -------------------------- | ---------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,6 +44,7 @@ export interface Rule {
 | 4   | `admin-change`             | `ADMIN_CHANGE`         | `blocked`        | `functionName` in `set_admin`, `transfer_admin`, `change_admin`, `update_admin`, `set_owner`, `transfer_ownership`, `grant_role`                       | Handing over administrative control or mint/clawback privileges is an irreversible governance action that standard user wallets should block unless explicitly overridden.            |
 | 5   | `wasm-update`              | `CONTRACT_WASM_UPDATE` | `blocked`        | `functionName` in `update_current_contract_wasm`, `upgrade`, `upgrade_wasm`, `update_wasm`, `set_wasm`, or `contractId === "Upload"`                   | Replacing a live contract's Wasm executable code alters all future behavior of the contract and invalidates previously audited specs; blocked by default for end-user signing.        |
 | 6   | `unknown-function-no-spec` | `SPEC_UNAVAILABLE`     | `review`         | `invocation.specSource === "none"` (for contract calls) or `functionName` is `"Unknown"` / empty                                                       | Without a verified contract spec (`wasm`, `injected`, or `sac-builtin`), argument names and user-defined types cannot be verified, so the user must review raw positional values.     |
+| 7   | `flash-loan-callback`      | `FLASH_LOAN_CALLBACK`  | `review`         | `functionName` (lowercased) in `flash_loan`, `flash_borrow`, `flash_mint`, `on_flash_loan`, `execute_operation`                                        | Flash loans and external callback hooks can trigger reentrancy or unexpected third-party state mutations; flagging for explicit review warns signers before approving.                |
 
 ---
 

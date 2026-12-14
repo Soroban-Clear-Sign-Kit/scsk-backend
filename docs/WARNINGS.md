@@ -45,4 +45,5 @@ All warning codes are defined as a TypeScript enum (`WarningCodeEnum`) and strin
 | `TRANSFER_FROM`              | `review`  | Invocation executes `transfer_from` using a delegated token allowance.                       | `src/policy.ts`                                                  |
 | `ADMIN_CHANGE`               | `blocked` | Invocation modifies contract administrator or ownership privileges.                          | `src/policy.ts`                                                  |
 | `CONTRACT_WASM_UPDATE`       | `blocked` | Invocation updates or replaces executable contract Wasm code.                                | `src/policy.ts`                                                  |
+| `FLASH_LOAN_CALLBACK`        | `review`  | Invocation calls a flash loan or external reentrancy callback function.                      | `src/policy.ts`                                                  |
 | `INTERNAL_ERROR`             | `blocked` | Hard unhandled exception within the clear-sign build process.                                | `src/preview.ts`, `src/auth.ts`, `src/scval.ts`, `src/policy.ts` |
