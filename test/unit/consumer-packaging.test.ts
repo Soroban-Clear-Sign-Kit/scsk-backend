@@ -56,9 +56,12 @@ describe("Package Consumer Compatibility (Packed Tarball)", () => {
     fs.mkdirSync(cacheDir, { recursive: true });
 
     // Generate tarball using npm pack with isolated cache and destination (fast, no network)
+    // Strip npm_config_dry_run so this test still packs a tarball when invoked from `npm publish --dry-run`
+    const packEnv = { ...process.env };
+    delete packEnv.npm_config_dry_run;
     const output = execSync(
-      `npm pack --cache "${cacheDir}" --pack-destination "${tmpDir}"`,
-      { cwd: rootDir, encoding: "utf8" },
+      `npm pack --dry-run=false --cache "${cacheDir}" --pack-destination "${tmpDir}"`,
+      { cwd: rootDir, encoding: "utf8", env: packEnv },
     );
     const match = output.match(/([a-zA-Z0-9._-]+\.tgz)/);
     if (!match || !match[1]) {
