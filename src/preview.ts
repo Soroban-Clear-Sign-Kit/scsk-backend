@@ -16,6 +16,7 @@ import { simulateTransaction } from "./simulate.js";
 import { extractTokenEffects } from "./effects.js";
 import { resolveTokenMetadata } from "./tokens.js";
 import { verifyIntent } from "./intent.js";
+import { evaluatePolicy, PolicyConfig } from "./policy.js";
 import { computeRisk } from "./risk.js";
 import { sanitizeRecursive } from "./sanitize.js";
 import { generateSummary } from "./summary.js";
@@ -28,6 +29,13 @@ export interface BuildPreviewInput {
   signerAddress?: string;
   intent?: Intent;
   specs?: Record<string, Buffer | Uint8Array>;
+  /**
+   * Optional policy evaluation config. Pass `true` to run built-in rules with
+   * default settings, or a `PolicyConfig` object for custom rules / overrides.
+   */
+  policy?: PolicyConfig | boolean;
+  /** Optional list of known/trusted spender addresses for `new-spender-approval`. */
+  knownSpenders?: ReadonlyArray<string> | ReadonlySet<string>;
   options?: {
     minAuthValidityLedgers?: number;
     feeWarningMultiplier?: number;
@@ -69,6 +77,7 @@ export async function buildPreview(
     code: WarningCode;
     message: string;
     path?: string;
+    ruleId?: string;
     severity: "review" | "blocked";
   }[] = [];
 
@@ -147,6 +156,9 @@ export async function buildPreview(
         networkPassphrase: input.networkPassphrase,
         rpcUrl: input.rpcUrl,
         ...(input.specs ? { specs: input.specs } : {}),
+        ...(input.options?.rpcTimeoutMs !== undefined
+          ? { rpcTimeoutMs: input.options.rpcTimeoutMs }
+          : {}),
       };
       const invResult = await decodeInvocation(op, invOpts);
       invocation = invResult.invocation;
@@ -168,6 +180,9 @@ export async function buildPreview(
         networkPassphrase: input.networkPassphrase,
         ...(input.options?.feeWarningMultiplier !== undefined
           ? { feeWarningMultiplier: input.options.feeWarningMultiplier }
+          : {}),
+        ...(input.options?.rpcTimeoutMs !== undefined
+          ? { rpcTimeoutMs: input.options.rpcTimeoutMs }
           : {}),
         ...(input.specs ? { specs: input.specs } : {}),
       };
@@ -230,12 +245,46 @@ export async function buildPreview(
       ...(invocation?.contractId !== undefined
         ? { topLevelContractId: invocation.contractId }
         : {}),
+      ...(input.options?.rpcTimeoutMs !== undefined
+        ? { rpcTimeoutMs: input.options.rpcTimeoutMs }
+        : {}),
       ...(input.specs ? { specs: input.specs } : {}),
     };
 
     const authResult = await decodeAuthEntries(authXdr, latestLedger, authOpts);
     auth = authResult.auth;
     addWarning(authResult.warnings);
+
+    // Policy evaluation (opt-in via input.policy)
+    if (input.policy && invocation) {
+      const policyConfig =
+        typeof input.policy === "object" ? input.policy : undefined;
+      const policyWarnings = evaluatePolicy(
+        {
+          invocation,
+          knownSpenders: input.knownSpenders,
+          signerAddress: input.signerAddress,
+          auth,
+          effects,
+        },
+        policyConfig,
+      );
+      for (const pw of policyWarnings) {
+        if (
+          pw.code === "SPEC_UNAVAILABLE" &&
+          warnings.some((w) => w.code === "SPEC_UNAVAILABLE")
+        ) {
+          continue;
+        }
+        warnings.push({
+          code: pw.code,
+          severity: pw.severity,
+          message: pw.message,
+          ...(pw.path !== undefined ? { path: pw.path } : {}),
+          ...(pw.ruleId !== undefined ? { ruleId: pw.ruleId } : {}),
+        });
+      }
+    }
 
     // Intent
     const intentResult = verifyIntent(

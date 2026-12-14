@@ -519,4 +519,76 @@ describe("buildPreview", () => {
       false,
     );
   });
+
+  it("runs policy evaluation when policy option is enabled and forwards rpcTimeoutMs", async () => {
+    vi.mocked(envelope.parseEnvelope).mockReturnValue({
+      success: true,
+      warnings: [],
+      envelope: {
+        source: "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+        sequence: "1",
+        fee: "100",
+        operations: [{ type: "invokeHostFunction", decoded: true, raw: {} }],
+      },
+      innerTransaction: {
+        source: "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7",
+        operations: [{ type: "invokeHostFunction", func: {} }],
+      } as any,
+      signatureBound: false,
+    });
+
+    vi.mocked(invocation.decodeInvocation).mockResolvedValue({
+      invocation: {
+        contractId: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4",
+        functionName: "set_admin",
+        args: [],
+        specSource: "wasm",
+      },
+      warnings: [],
+    });
+
+    vi.mocked(simulate.simulateTransaction).mockResolvedValue({
+      status: "success",
+      latestLedger: 200,
+      events: [],
+      auth: [],
+      warnings: [],
+    });
+    vi.mocked(effects.extractTokenEffects).mockReturnValue({
+      effects: [],
+      warnings: [],
+    });
+    vi.mocked(tokens.resolveTokenMetadata).mockResolvedValue({ warnings: [] });
+    vi.mocked(auth.decodeAuthEntries).mockResolvedValue({
+      auth: [],
+      warnings: [],
+    });
+    vi.mocked(intent.verifyIntent).mockReturnValue({ warnings: [] });
+    vi.mocked(summary.generateSummary).mockReturnValue(["Admin change"]);
+    vi.mocked(risk.computeRisk).mockReturnValue("blocked");
+
+    const res = await buildPreview({
+      xdr: "AAAA",
+      rpcUrl: "https://soroban-testnet.stellar.org",
+      networkPassphrase: Networks.TESTNET,
+      policy: true,
+      options: { rpcTimeoutMs: 2500 },
+    });
+
+    expect(res.risk).toBe("blocked");
+    expect(res.warnings.some((w) => w.code === "ADMIN_CHANGE")).toBe(true);
+    expect(invocation.decodeInvocation).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ rpcTimeoutMs: 2500 }),
+    );
+    expect(simulate.simulateTransaction).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ rpcTimeoutMs: 2500 }),
+    );
+    expect(auth.decodeAuthEntries).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ rpcTimeoutMs: 2500 }),
+    );
+  });
 });

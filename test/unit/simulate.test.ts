@@ -566,6 +566,32 @@ describe("simulateTransaction", () => {
     isSimulationRestoreMock.mockRestore();
     isSimulationSuccessMock.mockRestore();
   });
+
+  it("honors custom rpcTimeoutMs in simulateTransaction", async () => {
+    const spy = vi
+      .spyOn(rpc.Server.prototype, "simulateTransaction")
+      .mockImplementation(() => new Promise(() => {}));
+
+    const tx = {
+      fee: "100",
+      operations: [],
+    } as unknown as Transaction;
+
+    const start = Date.now();
+    const res = await simulateTransaction(tx, {
+      rpcUrl: "http://mock",
+      networkPassphrase: Networks.TESTNET,
+      rpcTimeoutMs: 30,
+    });
+    const elapsed = Date.now() - start;
+
+    spy.mockRestore();
+
+    expect(res.status).toBe("unavailable");
+    expect(res.warnings[0]?.code).toBe("SIMULATION_UNAVAILABLE");
+    expect(res.warnings[0]?.message).toBe("RPC Timeout");
+    expect(elapsed).toBeLessThan(2000);
+  });
 });
 
 describe("summarizeSimulation", () => {

@@ -11,6 +11,8 @@ export interface SpecLoaderOptions {
   rpcUrl: string;
   networkPassphrase?: string;
   specs?: Record<string, Buffer | Uint8Array>;
+  rpcTimeoutMs?: number | undefined;
+  maxWasmBytes?: number | undefined;
 }
 
 export type SpecSource = "wasm" | "sac-builtin" | "injected" | "none";
@@ -384,6 +386,24 @@ function validateRpcUrl(
   return { ok: true, normalizedUrl: parsed.href };
 }
 
+function formatErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === "string") return err;
+  if (err && typeof err === "object") {
+    const rec = err as Record<string, unknown>;
+    if (typeof rec.message === "string" && rec.message.length > 0) {
+      return rec.message;
+    }
+    try {
+      const json = JSON.stringify(err);
+      if (json && json !== "{}") return json;
+    } catch {
+      // ignore circular JSON
+    }
+  }
+  return String(err);
+}
+
 async function withTimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
@@ -403,7 +423,7 @@ async function withTimeout<T>(
   );
 
   try {
-    const wrapped = promise.then(
+    const wrapped = Promise.resolve(promise).then(
       (value) => ({ ok: true as const, value }),
       (error: unknown) => ({
         ok: false as const,
@@ -960,13 +980,39 @@ export async function loadSpec(
   }
 
   const networkKey = `${opts.networkPassphrase || ""}-${contractId}`;
+  const timeoutMs =
+    opts.rpcTimeoutMs !== undefined &&
+    Number.isFinite(opts.rpcTimeoutMs) &&
+    opts.rpcTimeoutMs > 0
+      ? opts.rpcTimeoutMs
+      : RPC_TIMEOUT_MS;
+  const maxWasmBytes =
+    opts.maxWasmBytes !== undefined &&
+    Number.isFinite(opts.maxWasmBytes) &&
+    opts.maxWasmBytes > 0
+      ? opts.maxWasmBytes
+      : MAX_WASM_BYTES;
   const server = new rpc.Server(opts.rpcUrl, {
     allowHttp: opts.rpcUrl.startsWith("http://"),
   });
 
   try {
     // 1. Fetch the contract instance to see its executable type and get the wasmHash
-    const instance = await server.getContractInstance(contractId);
+    const instRes = await withTimeout(
+      server.getContractInstance(contractId),
+      timeoutMs,
+    );
+    if (!instRes.ok) {
+      if (instRes.timedOut) {
+        warnings.push({
+          code: "SPEC_UNAVAILABLE",
+          message: `RPC timed out after ${timeoutMs}ms while reading contract instance`,
+        });
+        return { spec: null, source: "none", warnings };
+      }
+      throw instRes.error;
+    }
+    const instance = instRes.value;
 
     let isSac = false;
     let wasmHashId: string | undefined;
@@ -1007,7 +1053,21 @@ export async function loadSpec(
 
     // 3. Fetch Wasm by contract ID (or by hash)
     // The spec says "Get the contract Wasm with the RPC method ... getContractWasmByContractId"
-    const wasmResponse = await server.getContractWasmByContractId(contractId);
+    const wasmRes = await withTimeout(
+      server.getContractWasmByContractId(contractId),
+      timeoutMs,
+    );
+    if (!wasmRes.ok) {
+      if (wasmRes.timedOut) {
+        warnings.push({
+          code: "SPEC_UNAVAILABLE",
+          message: `RPC timed out after ${timeoutMs}ms while reading contract Wasm`,
+        });
+        return { spec: null, source: "none", warnings };
+      }
+      throw wasmRes.error;
+    }
+    const wasmResponse = wasmRes.value;
     if (!wasmResponse) {
       warnings.push({
         code: "SPEC_UNAVAILABLE",
@@ -1029,6 +1089,14 @@ export async function loadSpec(
       return { spec: null, source: "none", warnings };
     }
 
+    if (wasmBytes.byteLength > maxWasmBytes) {
+      warnings.push({
+        code: "SPEC_UNAVAILABLE",
+        message: `Contract Wasm size (${wasmBytes.byteLength} bytes) exceeds maximum allowed (${maxWasmBytes} bytes)`,
+      });
+      return { spec: null, source: "none", warnings };
+    }
+
     const spec = contract.Spec.fromWasm(Buffer.from(wasmBytes));
 
     // Determine a hash for caching. If the instance did not give one, derive a stand-in from the Wasm bytes.
@@ -1042,7 +1110,7 @@ export async function loadSpec(
 
     return { spec, source: "wasm", warnings };
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
+    const msg = formatErrorMessage(e);
     warnings.push({
       code: "SPEC_UNAVAILABLE",
       message: "Failed to fetch or parse contract spec: " + msg,

@@ -558,13 +558,20 @@ export async function simulateTransaction(
     allowHttp: opts.rpcUrl.startsWith("http://"),
   });
 
+  const timeoutMs =
+    opts.rpcTimeoutMs !== undefined &&
+    Number.isFinite(opts.rpcTimeoutMs) &&
+    opts.rpcTimeoutMs > 0
+      ? opts.rpcTimeoutMs
+      : RPC_TIMEOUT_MS;
+
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
   try {
     const simulatePromise = server.simulateTransaction(innerTx);
     const timeoutPromise = new Promise<never>((_, reject) => {
       timeoutHandle = setTimeout(
         () => reject(new Error("RPC Timeout")),
-        RPC_TIMEOUT_MS,
+        timeoutMs,
       );
     });
     response = await Promise.race([simulatePromise, timeoutPromise]);

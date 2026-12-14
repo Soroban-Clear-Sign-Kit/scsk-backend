@@ -694,4 +694,66 @@ describe("resolveContractSpec", () => {
       expect(badIdRes.error.reason).toBe("INVALID_CONTRACT_ID");
     }
   });
+
+  it("loadSpec enforces maxWasmBytes, rpcTimeoutMs, and formats non-Error RPC objects cleanly", async () => {
+    (_specCache as any).cache = new Map();
+    (_wasmHashCache as any).cache = new Map();
+
+    // 1. maxWasmBytes guard in loadSpec
+    (rpc.Server as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      () => ({
+        getContractInstance: vi
+          .fn()
+          .mockResolvedValue({ executable: { wasmHash: "oversize-hash" } }),
+        getContractWasmByContractId: vi
+          .fn()
+          .mockResolvedValue(Buffer.alloc(2048)),
+      }),
+    );
+
+    const oversizeRes = await loadSpec(VALID_CONTRACT_ID, {
+      rpcUrl: HTTPS_RPC,
+      maxWasmBytes: 1024,
+    });
+    expect(oversizeRes.source).toBe("none");
+    expect(oversizeRes.warnings[0]?.code).toBe("SPEC_UNAVAILABLE");
+    expect(oversizeRes.warnings[0]?.message).toContain(
+      "exceeds maximum allowed",
+    );
+
+    // 2. rpcTimeoutMs guard in loadSpec
+    (rpc.Server as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      () => ({
+        getContractInstance: vi
+          .fn()
+          .mockImplementation(() => new Promise(() => {})),
+        getContractWasmByContractId: vi.fn(),
+      }),
+    );
+
+    const timeoutRes = await loadSpec(VALID_CONTRACT_ID, {
+      rpcUrl: HTTPS_RPC,
+      rpcTimeoutMs: 25,
+    });
+    expect(timeoutRes.source).toBe("none");
+    expect(timeoutRes.warnings[0]?.code).toBe("SPEC_UNAVAILABLE");
+    expect(timeoutRes.warnings[0]?.message).toContain("timed out after 25ms");
+
+    // 3. Non-Error RPC rejection object formatted without [object Object]
+    (rpc.Server as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      () => ({
+        getContractInstance: vi
+          .fn()
+          .mockRejectedValue({ code: -32600, detail: "Ledger entry missing" }),
+        getContractWasmByContractId: vi.fn(),
+      }),
+    );
+
+    const objErrRes = await loadSpec(VALID_CONTRACT_ID, {
+      rpcUrl: HTTPS_RPC,
+    });
+    expect(objErrRes.source).toBe("none");
+    expect(objErrRes.warnings[0]?.message).not.toContain("[object Object]");
+    expect(objErrRes.warnings[0]?.message).toContain("Ledger entry missing");
+  });
 });
