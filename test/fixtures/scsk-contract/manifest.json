@@ -1,0 +1,135 @@
+{
+  "schema_version": "1.0.0",
+  "files": {
+    "01_standard_require_auth.json": {
+      "sha256": "0e115f0dd431e6d9406658605549e661563843765c882d4555ba8bc1f89dd995",
+      "scenario_id": "01_standard_require_auth",
+      "description": "Standard Authorization: require_auth"
+    },
+    "02_custom_args_auth.json": {
+      "sha256": "cd396109bc4b50870e1c8113e000851ab9f8fae53f02d057f832cb5a22163170",
+      "scenario_id": "02_custom_args_auth",
+      "description": "Custom Arguments Authorization: require_auth_for_args"
+    },
+    "03_three_level_chain.json": {
+      "sha256": "f9c366f5623c1d8ab0c2d73033b5958ca3d7ffaacda53aef8cf2a22d3714d597",
+      "scenario_id": "03_three_level_chain",
+      "description": "3+ Level Sub-Invocation Chain"
+    },
+    "04_dual_depth_auth.json": {
+      "sha256": "781477315318da728008d4ad4e8e5a2669ce281b4345db8f26a7eeaee46bbab6",
+      "scenario_id": "04_dual_depth_auth",
+      "description": "Same Address at Multiple Depths"
+    },
+    "05_contract_delegation.json": {
+      "sha256": "bb179974b8bf2ed85f260c2cc1eb5a9282e0044041ee3540a6e04188de14a647",
+      "scenario_id": "05_contract_delegation",
+      "description": "Contract-to-Contract Delegation"
+    },
+    "06_custom_smart_account_auth.json": {
+      "sha256": "0a895e9e1c6069e9e37e036034c17839719679754c742c64445c0424b4c799f7",
+      "scenario_id": "06_custom_smart_account_auth",
+      "description": "Custom Smart Account Authorization"
+    },
+    "07_forward_with_meta.json": {
+      "sha256": "ad725d3f4a8a3c477c6907f82dd5e8cff305c67a2af07b361d5c596dc232997e",
+      "scenario_id": "07_forward_with_meta",
+      "description": "Forwarding with Custom Types (Struct & Enum)"
+    },
+    "08_sep41_transfer_from.json": {
+      "sha256": "0ace589fd1e05dead41c723d51be316f1d66bc5c6b98149ad969b2c498b9b07c",
+      "scenario_id": "08_sep41_transfer_from",
+      "description": "SEP-41 Token: Delegated transfer_from"
+    },
+    "09_sep41_admin_clawback.json": {
+      "sha256": "5680c3a4bf1c71b8ba47c999e45df9b11775bc829705141a6f9bc1c1579902ee",
+      "scenario_id": "09_sep41_admin_clawback",
+      "description": "SEP-41 Token: Admin Clawback on Frozen Account"
+    },
+    "10_risky_unlimited_approve.json": {
+      "sha256": "c75b88a3c761bd64b5fd7487cb4cee50b05524084d8f63c9cadc2c28835f404d",
+      "scenario_id": "10_risky_unlimited_approve",
+      "description": "Risky Pattern: Unlimited Approval (i128::MAX)"
+    },
+    "11_risky_single_step_set_admin.json": {
+      "sha256": "c846791f3ac0bdf369f638633b17153c86759b4210a55d23c7afd091a8eb7655",
+      "scenario_id": "11_risky_single_step_set_admin",
+      "description": "Risky Pattern: Single-Step Admin Transfer"
+    },
+    "12_risky_in_place_wasm_upgrade.json": {
+      "sha256": "f9a7c5d8058b3279e66f71a807c875025696655cbd05d988a0d6de36ee2b9c24",
+      "scenario_id": "12_risky_in_place_wasm_upgrade",
+      "description": "Risky Pattern: In-Place Bytecode Upgrade"
+    },
+    "13_risky_oversize_payload.json": {
+      "sha256": "f9a43cc5ccf84c6265651ee2847177c57ede2f568d3ff519541e4ae00ed8334b",
+      "scenario_id": "13_risky_oversize_payload",
+      "description": "Risky Pattern: Oversize Argument Payload"
+    },
+    "14_values_struct_four_topic_event.json": {
+      "sha256": "9ec5595c687a308993a4b9f3cf1f4f02a986d1ed80a3a07fdbf6d650ee4177fd",
+      "scenario_id": "14_values_struct_four_topic_event",
+      "description": "Values & Events: Struct UDT and 4-Topic Event"
+    },
+    "15_values_nested_map.json": {
+      "sha256": "ea50aab964c20d26461c5c9bfd537048fd30852485e02cb9e4d6383fc2ac5e38",
+      "scenario_id": "15_values_nested_map",
+      "description": "Values & Events: Nested Map with Signed i128"
+    },
+    "16_values_i256.json": {
+      "sha256": "0c50c3576afaea27d55b06bbddab76b416da48f7c0543008a649d9298e193eb5",
+      "scenario_id": "16_values_i256",
+      "description": "Values & Events: Signed 256-bit Integer (I256)"
+    },
+    "17_envelope_fee_bump.json": {
+      "sha256": "7960c4daee6aa3eb5c21ed82cf5d286e0abb59793d564f2e34cec8f02146c1e5",
+      "scenario_id": "17_envelope_fee_bump",
+      "description": "Envelope Shape: FeeBumpTransaction (Sponsored Fee)"
+    },
+    "18_envelope_expired_timebounds.json": {
+      "sha256": "5a076c886c6f3d6017cc4380f6aca90f747fbba7a6c3af12d3c9a127171c2c14",
+      "scenario_id": "18_envelope_expired_timebounds",
+      "description": "Envelope Shape: Expired TimeBounds Precondition"
+    },
+    "19_envelope_muxed_source_and_memo.json": {
+      "sha256": "9c79684536f6b353dcd684d8075ff63269a21d8207f1948a552fe40fc9eda1cf",
+      "scenario_id": "19_envelope_muxed_source_and_memo",
+      "description": "Envelope Shape: Muxed Source Account & Text Memo"
+    },
+    "20_values_guarded_mutation_result.json": {
+      "sha256": "1e9392c2367c46461c9f58b70bf5f485d4d0c080bbed95bfc7ccc047e8583281",
+      "scenario_id": "20_values_guarded_mutation_result",
+      "description": "Values & Errors: Fallible Result<i128, ValuesError> Entry Point"
+    },
+    "21_multi_party_atomic_swap.json": {
+      "sha256": "6df374be5ced461547da61ec9ef938fe88f10fe05fc625e73f9ad359a29e2949",
+      "scenario_id": "21_multi_party_atomic_swap",
+      "description": "Multi-Party Atomic Token Swap"
+    },
+    "22_multisig_custom_account_auth.json": {
+      "sha256": "f92a2de9114537ee3af11165d6c0b6c3c3947384bd5fffed5d7a830d9707f2b0",
+      "scenario_id": "22_multisig_custom_account_auth",
+      "description": "Multisig Smart Account Authorization (2-of-3 Ed25519)"
+    },
+    "23_risky_fee_on_transfer.json": {
+      "sha256": "aac64b7d95d858d01bbe99ff3250ae2b5e72543491aa787fe0e5f6e58839ed68",
+      "scenario_id": "23_risky_fee_on_transfer",
+      "description": "Risky Pattern: Fee-on-Transfer Discrepancy"
+    },
+    "24_risky_allowance_sweep.json": {
+      "sha256": "32c5fd211a6f34ebcc50ae1f44ee44e341bc457f7d89293f53eae132a37b79e5",
+      "scenario_id": "24_risky_allowance_sweep",
+      "description": "Risky Pattern: Delegated Allowance Sweep"
+    },
+    "25_envelope_multi_op_classic.json": {
+      "sha256": "2496a97aba3a01d07e8b6a243bdc3450ca89a784ac1b119d6eea85b3e1e745bb",
+      "scenario_id": "25_envelope_multi_op_classic",
+      "description": "Envelope Shape: Multi-Operation Classic (ChangeTrust + Payment)"
+    },
+    "26_envelope_preconditions_v2.json": {
+      "sha256": "722ceba7dab1fd16673f1a22b46542314f415d1e956b03fa44455d5e61caaf8a",
+      "scenario_id": "26_envelope_preconditions_v2",
+      "description": "Envelope Shape: Preconditions::V2 (LedgerBounds & MinSeqNum)"
+    }
+  }
+}

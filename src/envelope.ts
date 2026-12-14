@@ -220,11 +220,21 @@ export function parseEnvelope(
   if (memo && memo.type !== "none") {
     let value = "";
     if (memo.type === "text")
-      value = memo.value ? (memo.value as string).toString() : "";
+      value =
+        memo.value instanceof Uint8Array
+          ? Buffer.from(memo.value).toString("utf8")
+          : memo.value
+            ? String(memo.value)
+            : "";
     else if (memo.type === "id")
       value = memo.value ? memo.value.toString() : "";
     else if (memo.type === "hash" || memo.type === "return")
-      value = (memo.value as Buffer).toString("hex");
+      value =
+        memo.value instanceof Uint8Array
+          ? Buffer.from(memo.value).toString("hex")
+          : memo.value
+            ? String(memo.value)
+            : "";
     parsedMemo = { type: memo.type, value };
   }
 
