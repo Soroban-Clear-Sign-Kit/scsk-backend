@@ -22,3 +22,4 @@ export * from "./schemas.js";
 export * from "./classic.js";
 export * from "./footprint.js";
 export * from "./locales/index.js";
+export * from "./resources.js";

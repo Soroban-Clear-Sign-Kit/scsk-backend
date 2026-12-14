@@ -15,6 +15,7 @@ const EXPECTED_FUNCTIONS = [
   "decodeInvocation",
   "decodeLedgerEntry",
   "decodeScVal",
+  "estimateTransactionResources",
   "evaluatePolicy",
   "extractContractSpecSection",
   "extractSorobanData",
