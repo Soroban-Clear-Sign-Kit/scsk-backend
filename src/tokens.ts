@@ -11,14 +11,26 @@ import { BalanceDelta } from "./types.js";
 import { WarningCode } from "./errors.js";
 import { RPC_TIMEOUT_MS } from "./limits.js";
 import { unwrap, getSwitchName } from "./accessors.js";
+import { TtlCache } from "./spec.js";
+
+export const DEFAULT_TOKEN_METADATA_TTL_MS = 10 * 60 * 1000;
 
 export interface TokenMetadataOptions {
   rpcUrl: string;
   networkPassphrase: string;
   sourceAccount: string;
+  ttlMs?: number;
+  now?: () => number;
 }
 
-const metadataCache = new Map<string, { decimals: number; symbol: string }>();
+const metadataCache = new TtlCache<
+  string,
+  { decimals: number; symbol: string }
+>(256);
+
+export function clearTokenMetadataCache(): void {
+  metadataCache.clear();
+}
 
 export async function resolveTokenMetadata(
   effects: BalanceDelta[],
@@ -33,9 +45,12 @@ export async function resolveTokenMetadata(
     new Set(effects.map((e) => e.tokenContractId)),
   );
 
+  const nowMs = (opts.now ?? Date.now)();
+  const ttlMs = opts.ttlMs ?? DEFAULT_TOKEN_METADATA_TTL_MS;
+
   for (const contractId of uniqueContracts) {
     const cacheKey = `${opts.networkPassphrase}:${contractId}`;
-    let meta = metadataCache.get(cacheKey);
+    let meta = metadataCache.get(cacheKey, nowMs);
 
     if (!meta) {
       try {
@@ -54,7 +69,7 @@ export async function resolveTokenMetadata(
 
         if (decimals !== null && symbol !== null) {
           meta = { decimals, symbol };
-          metadataCache.set(cacheKey, meta);
+          metadataCache.set(cacheKey, meta, ttlMs, nowMs);
         } else {
           warnings.push({
             code: "TOKEN_METADATA_UNAVAILABLE",

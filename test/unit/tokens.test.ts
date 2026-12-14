@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { resolveTokenMetadata, formatAmount } from "../../src/tokens";
+import {
+  resolveTokenMetadata,
+  formatAmount,
+  clearTokenMetadataCache,
+} from "../../src/tokens";
 import { rpc, xdr, Address, Keypair } from "@stellar/stellar-sdk";
 import { BalanceDelta } from "../../src/types";
 
@@ -29,6 +33,7 @@ describe("resolveTokenMetadata", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    clearTokenMetadataCache();
     mockSimulate = vi.spyOn(rpc.Server.prototype, "simulateTransaction");
   });
 
@@ -199,6 +204,144 @@ describe("resolveTokenMetadata", () => {
     expect(res.warnings.length).toBe(1);
     expect(res.warnings[0]?.code).toBe("TOKEN_METADATA_UNAVAILABLE");
     expect(effects[0]?.symbol).toBeUndefined(); // Fallbacks remain undefined
+
+    vi.spyOn(rpc.Api, "isSimulationSuccess").mockRestore();
+  });
+
+  it("re-fetches metadata after ttlMs elapses", async () => {
+    vi.spyOn(rpc.Api, "isSimulationSuccess").mockReturnValue(true);
+
+    mockSimulate
+      .mockResolvedValueOnce({
+        result: { retval: xdr.ScVal.scvU32(6) },
+        events: [],
+        latestLedger: 100,
+      } as any)
+      .mockResolvedValueOnce({
+        result: { retval: xdr.ScVal.scvSymbol("OLD") },
+        events: [],
+        latestLedger: 100,
+      } as any)
+      .mockResolvedValueOnce({
+        result: { retval: xdr.ScVal.scvU32(6) },
+        events: [],
+        latestLedger: 200,
+      } as any)
+      .mockResolvedValueOnce({
+        result: { retval: xdr.ScVal.scvSymbol("NEW") },
+        events: [],
+        latestLedger: 200,
+      } as any);
+
+    let clock = 1_000;
+    const now = () => clock;
+    const sourceAccount = Keypair.random().publicKey();
+    const contractId = Address.contract(Buffer.alloc(32, 6)).toString();
+
+    const effects1: BalanceDelta[] = [
+      { tokenContractId: contractId, account: sourceAccount, delta: "1000000" },
+    ];
+    await resolveTokenMetadata(effects1, {
+      rpcUrl: "https://mock",
+      networkPassphrase: "test",
+      sourceAccount,
+      ttlMs: 5_000,
+      now,
+    });
+    expect(effects1[0]?.symbol).toBe("OLD");
+    expect(mockSimulate).toHaveBeenCalledTimes(2);
+
+    // Within TTL: cache hit
+    clock = 5_999;
+    const effects2: BalanceDelta[] = [
+      { tokenContractId: contractId, account: sourceAccount, delta: "2000000" },
+    ];
+    await resolveTokenMetadata(effects2, {
+      rpcUrl: "https://mock",
+      networkPassphrase: "test",
+      sourceAccount,
+      ttlMs: 5_000,
+      now,
+    });
+    expect(effects2[0]?.symbol).toBe("OLD");
+    expect(mockSimulate).toHaveBeenCalledTimes(2);
+
+    // Past TTL: re-fetches
+    clock = 6_000;
+    const effects3: BalanceDelta[] = [
+      { tokenContractId: contractId, account: sourceAccount, delta: "3000000" },
+    ];
+    await resolveTokenMetadata(effects3, {
+      rpcUrl: "https://mock",
+      networkPassphrase: "test",
+      sourceAccount,
+      ttlMs: 5_000,
+      now,
+    });
+    expect(effects3[0]?.symbol).toBe("NEW");
+    expect(mockSimulate).toHaveBeenCalledTimes(4);
+
+    vi.spyOn(rpc.Api, "isSimulationSuccess").mockRestore();
+  });
+
+  it("forces a fresh RPC fetch after clearTokenMetadataCache()", async () => {
+    vi.spyOn(rpc.Api, "isSimulationSuccess").mockReturnValue(true);
+
+    mockSimulate
+      .mockResolvedValueOnce({
+        result: { retval: xdr.ScVal.scvU32(7) },
+        events: [],
+        latestLedger: 100,
+      } as any)
+      .mockResolvedValueOnce({
+        result: { retval: xdr.ScVal.scvSymbol("FIRST") },
+        events: [],
+        latestLedger: 100,
+      } as any)
+      .mockResolvedValueOnce({
+        result: { retval: xdr.ScVal.scvU32(7) },
+        events: [],
+        latestLedger: 101,
+      } as any)
+      .mockResolvedValueOnce({
+        result: { retval: xdr.ScVal.scvSymbol("SECOND") },
+        events: [],
+        latestLedger: 101,
+      } as any);
+
+    const sourceAccount = Keypair.random().publicKey();
+    const contractId = Address.contract(Buffer.alloc(32, 7)).toString();
+
+    const effects1: BalanceDelta[] = [
+      {
+        tokenContractId: contractId,
+        account: sourceAccount,
+        delta: "10000000",
+      },
+    ];
+    await resolveTokenMetadata(effects1, {
+      rpcUrl: "https://mock",
+      networkPassphrase: "test",
+      sourceAccount,
+    });
+    expect(effects1[0]?.symbol).toBe("FIRST");
+
+    clearTokenMetadataCache();
+
+    const effects2: BalanceDelta[] = [
+      {
+        tokenContractId: contractId,
+        account: sourceAccount,
+        delta: "10000000",
+      },
+    ];
+    await resolveTokenMetadata(effects2, {
+      rpcUrl: "https://mock",
+      networkPassphrase: "test",
+      sourceAccount,
+    });
+    expect(effects2[0]?.symbol).toBe("SECOND");
+    expect(mockSimulate).toHaveBeenCalledTimes(4);
 
     vi.spyOn(rpc.Api, "isSimulationSuccess").mockRestore();
   });
