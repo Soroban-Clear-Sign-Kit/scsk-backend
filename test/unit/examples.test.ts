@@ -1,9 +1,17 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { execSync } from "child_process";
+import fs from "fs";
 import path from "path";
 
 describe("Offline Runnable Examples", () => {
   const rootDir = process.cwd();
+
+  beforeAll(() => {
+    const distEntry = path.join(rootDir, "dist", "index.js");
+    if (!fs.existsSync(distEntry)) {
+      execSync("npx tsup", { cwd: rootDir, stdio: "pipe" });
+    }
+  }, 60000);
 
   it("runs examples/decode-envelope.js without network calls", () => {
     const scriptPath = path.join(rootDir, "examples/decode-envelope.js");

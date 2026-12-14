@@ -26,8 +26,8 @@ jobs:
       - run: pnpm run format:check
       - run: pnpm run typecheck
       - run: pnpm run check:security-model
-      - run: pnpm run check:packaging
       - run: pnpm run build
+      - run: pnpm run check:packaging
       - run: pnpm run docs:api
       - run: pnpm run test:coverage
       - run: pnpm run test:examples

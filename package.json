@@ -44,8 +44,8 @@
     "test": "vitest run --dir test/unit",
     "test:integration": "vitest run --dir test/integration",
     "test:coverage": "vitest run --dir test/unit --coverage",
-    "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run check:security-model && pnpm run check:packaging && pnpm run test:coverage",
-    "prepublishOnly": "pnpm run check && pnpm run build"
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run check:security-model && pnpm run build && pnpm run check:packaging && pnpm run test:coverage",
+    "prepublishOnly": "pnpm run check"
   },
   "peerDependencies": {
     "@stellar/stellar-sdk": ">=17.1.0 <=17.4.0"
