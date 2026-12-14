@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { generateSummary } from "../../src/summary";
+import { resolveLocale, esLocale, frLocale } from "../../src/locales/index";
 
 describe("Summary generation", () => {
   it("generates basic summary without invocation or effects", () => {
@@ -240,5 +241,80 @@ describe("Summary generation", () => {
       "GA...",
     );
     expect(summary).toContain("You receive 50.00 USDC");
+  });
+
+  it("supports Spanish (es) and French (fr) built-in locales and fallback resolution", () => {
+    const inv = {
+      contractId: "CTOKEN",
+      functionName: "transfer",
+      args: [],
+      specSource: "sac-builtin" as const,
+    };
+    const effects = [
+      {
+        tokenContractId: "CTOKEN",
+        account: "GUSER",
+        delta: "-100",
+        symbol: "USDC",
+        decimals: 7,
+        formatted: "100",
+      },
+    ];
+
+    const esSummary = generateSummary(
+      inv,
+      [],
+      effects,
+      { status: "success", warnings: [] },
+      "GUSER",
+      "es",
+      [
+        {
+          type: "payment",
+          destination: "GDEST",
+          asset: "XLM",
+          amount: "10",
+        },
+      ],
+      [{ type: "restoreFootprint", readWriteKeys: ["k1"] }],
+    );
+    expect(esSummary).toContain("Llamar a transfer en el contrato CTOKEN");
+    expect(esSummary).toContain("Envías 100 USDC");
+    expect(esSummary).toContain("Enviar 10 XLM a GDEST");
+    expect(esSummary).toContain("Restaurar 1 entrada archivada del ledger");
+
+    const frSummary = generateSummary(
+      inv,
+      [],
+      effects,
+      { status: "success", warnings: [] },
+      "GUSER",
+      "fr",
+      [
+        {
+          type: "changeTrust",
+          asset: "USDC",
+          limit: "0",
+          isRevocation: true,
+        },
+      ],
+      [
+        {
+          type: "extendFootprintTtl",
+          extendTo: 1000,
+          readOnlyKeys: ["k1", "k2"],
+        },
+      ],
+    );
+    expect(frSummary).toContain("Appeler transfer sur le contrat CTOKEN");
+    expect(frSummary).toContain("Vous dépensez 100 USDC");
+    expect(frSummary).toContain("Supprimer la ligne de confiance pour USDC");
+    expect(frSummary).toContain(
+      "Prolonger le TTL à 1000 ledgers pour 2 entrées du ledger",
+    );
+
+    expect(resolveLocale("es")).toBe(esLocale);
+    expect(resolveLocale("fr")).toBe(frLocale);
+    expect(resolveLocale("unknown").deployContract).toBe("Deploy contract");
   });
 });

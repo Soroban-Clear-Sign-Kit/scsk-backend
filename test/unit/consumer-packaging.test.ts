@@ -33,6 +33,7 @@ const EXPECTED_FUNCTIONS = [
   "loadSpec",
   "parseEnvelope",
   "resolveContractSpec",
+  "resolveLocale",
   "resolveTokenMetadata",
   "sanitizeRecursive",
   "sanitizeString",

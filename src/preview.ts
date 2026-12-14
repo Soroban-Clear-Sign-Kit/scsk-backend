@@ -22,7 +22,7 @@ import { sanitizeRecursive } from "./sanitize.js";
 import { generateSummary } from "./summary.js";
 import { decodeClassicOperations } from "./classic.js";
 import { decodeFootprintOperations } from "./footprint.js";
-import { LocaleStrings } from "./locales/en.js";
+import { LocaleStrings, SupportedLocale } from "./locales/index.js";
 
 export interface BuildPreviewInput {
   xdr: string;
@@ -43,6 +43,7 @@ export interface BuildPreviewInput {
     feeWarningMultiplier?: number;
     rpcTimeoutMs?: number;
     debug?: boolean;
+    locale?: SupportedLocale | LocaleStrings;
     localeStrings?: LocaleStrings;
     now?: (() => number) | number | undefined;
   };
@@ -314,7 +315,7 @@ export async function buildPreview(
       effects,
       simulation,
       input.signerAddress,
-      input.options?.localeStrings,
+      input.options?.locale ?? input.options?.localeStrings,
       classicOperations,
       footprintOperations,
     );
