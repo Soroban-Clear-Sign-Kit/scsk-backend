@@ -20,6 +20,7 @@ import { evaluatePolicy, PolicyConfig } from "./policy.js";
 import { computeRisk } from "./risk.js";
 import { sanitizeRecursive } from "./sanitize.js";
 import { generateSummary } from "./summary.js";
+import { decodeClassicOperations } from "./classic.js";
 import { LocaleStrings } from "./locales/en.js";
 
 export interface BuildPreviewInput {
@@ -297,6 +298,8 @@ export async function buildPreview(
     );
     addWarning(intentResult.warnings);
 
+    const classicOperations = decodeClassicOperations(innerTx.operations);
+
     const summary = generateSummary(
       invocation,
       auth,
@@ -304,6 +307,7 @@ export async function buildPreview(
       simulation,
       input.signerAddress,
       input.options?.localeStrings,
+      classicOperations,
     );
 
     const hasIntentMismatch = intentResult.warnings.some(
@@ -347,6 +351,7 @@ export async function buildPreview(
         })),
       },
       invocation,
+      ...(classicOperations.length > 0 ? { classicOperations } : {}),
       auth,
       simulation: {
         status: simulation.status,

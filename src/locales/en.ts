@@ -19,6 +19,11 @@ export const en = {
   simulationFailed: (error: string) => `Simulation failed: ${error}`,
   simulationUnavailable:
     "Simulation unavailable. The summary may be incomplete.",
+  classicPayment: (amount: string, asset: string, destination: string) =>
+    `Send ${amount} ${asset} to ${destination}`,
+  classicChangeTrust: (asset: string, limit: string) =>
+    `Set trustline for ${asset} (limit ${limit})`,
+  classicRevokeTrust: (asset: string) => `Remove trustline for ${asset}`,
 };
 
 export type LocaleStrings = typeof en;

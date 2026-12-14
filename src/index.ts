@@ -19,3 +19,4 @@ export * from "./summary.js";
 export * from "./preview.js";
 export * from "./accessors.js";
 export * from "./schemas.js";
+export * from "./classic.js";

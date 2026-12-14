@@ -1,6 +1,7 @@
 import { Invocation, AuthEntry, AuthNode, BalanceDelta } from "./types.js";
 import { SimulationResult } from "./simulate.js";
 import { en, LocaleStrings } from "./locales/en.js";
+import { ClassicOperationSummary, formatClassicOperation } from "./classic.js";
 
 export function generateSummary(
   invocation: Invocation | undefined,
@@ -9,8 +10,15 @@ export function generateSummary(
   simulation: SimulationResult,
   signerAddress?: string,
   locales: LocaleStrings = en,
+  classicOperations?: ClassicOperationSummary[],
 ): string[] {
   const summary: string[] = [];
+
+  if (classicOperations && classicOperations.length > 0) {
+    for (const op of classicOperations) {
+      summary.push(formatClassicOperation(op, locales));
+    }
+  }
 
   if (invocation) {
     if (invocation.contractId === "Deploy") {

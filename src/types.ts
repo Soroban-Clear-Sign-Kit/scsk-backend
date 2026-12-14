@@ -1,3 +1,5 @@
+import type { ClassicOperationSummary } from "./classic.js";
+
 export type DisplayValue =
   | { kind: "bool"; value: boolean }
   | { kind: "void" }
@@ -116,6 +118,7 @@ export interface ClearSignPreview {
     operations: { type: string; decoded: boolean }[];
   };
   invocation?: Invocation;
+  classicOperations?: ClassicOperationSummary[];
   auth: AuthEntry[];
   simulation: {
     status: "success" | "failed" | "needs-restore" | "unavailable" | "skipped";

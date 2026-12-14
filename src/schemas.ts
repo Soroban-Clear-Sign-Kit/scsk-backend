@@ -165,6 +165,23 @@ export const BalanceDeltaSchema = z.object({
   formatted: z.string().optional(),
 });
 
+export const ClassicOperationSummarySchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("payment"),
+    destination: z.string(),
+    asset: z.string(),
+    amount: z.string(),
+    source: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("changeTrust"),
+    asset: z.string(),
+    limit: z.string(),
+    isRevocation: z.boolean(),
+    source: z.string().optional(),
+  }),
+]);
+
 /**
  * Zod schema for ClearSignPreview.
  */
@@ -221,6 +238,7 @@ export const ClearSignPreviewSchema = z.object({
     ),
   }),
   invocation: InvocationSchema.optional(),
+  classicOperations: z.array(ClassicOperationSummarySchema).optional(),
   auth: z.array(AuthEntrySchema),
   simulation: z.object({
     status: z.enum([
