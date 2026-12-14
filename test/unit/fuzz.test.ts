@@ -6,6 +6,8 @@ import { fileURLToPath } from "url";
 import { parseEnvelope, ParseResult } from "../../src/envelope.js";
 import { decodeScVal } from "../../src/scval.js";
 import { evaluatePolicy } from "../../src/policy.js";
+import { extractContractSpecSection } from "../../src/spec.js";
+import { summarizeSimulation } from "../../src/simulate.js";
 import { WARNING_SEVERITY } from "../../src/errors.js";
 import { Networks, xdr } from "@stellar/stellar-sdk";
 import { MAX_SCVAL_DEPTH, MAX_DISPLAY_STRING } from "../../src/limits.js";
@@ -251,5 +253,111 @@ describe("Property-based fuzz testing with fast-check (Fail-closed verification)
         expect(WARNING_SEVERITY[res.error.code]).toBe("blocked");
       }
     });
+  });
+
+  it("[SM-04] hostile Wasm bytes: extractContractSpecSection never throws on arbitrary or corrupted binaries", () => {
+    const wasmHeader = Buffer.from([
+      0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+    ]);
+    const specSectionName = Buffer.from("contractspecv0", "utf8");
+
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          fc.uint8Array({ minLength: 0, maxLength: 2048 }),
+          fc
+            .uint8Array({ minLength: 0, maxLength: 1024 })
+            .map((tail) => Buffer.concat([wasmHeader, Buffer.from(tail)])),
+          fc.uint8Array({ minLength: 0, maxLength: 512 }).map((payload) => {
+            const nameLen = Buffer.from([specSectionName.length]);
+            const body = Buffer.concat([
+              nameLen,
+              specSectionName,
+              Buffer.from(payload),
+            ]);
+            // Encode simple 1-byte or 2-byte LEB128 section length
+            const lenBytes =
+              body.length < 128
+                ? Buffer.from([body.length])
+                : Buffer.from([
+                    (body.length & 0x7f) | 0x80,
+                    (body.length >> 7) & 0x7f,
+                  ]);
+            return Buffer.concat([
+              wasmHeader,
+              Buffer.from([0x00]),
+              lenBytes,
+              body,
+            ]);
+          }),
+        ),
+        (rawWasm) => {
+          const start = Date.now();
+          let res: ReturnType<typeof extractContractSpecSection> | undefined;
+          expect(() => {
+            res = extractContractSpecSection(rawWasm);
+          }).not.toThrow();
+
+          expect(Date.now() - start).toBeLessThan(150);
+          expect(res).toBeDefined();
+          if (!res!.ok) {
+            expect(["SPEC_SECTION_MISSING", "MALFORMED_SPEC"]).toContain(
+              res!.reason,
+            );
+          }
+        },
+      ),
+      { seed: FUZZ_SEED, numRuns: 250 },
+    );
+  });
+
+  it("[SM-06] hostile RPC simulation payloads: summarizeSimulation never throws and fails closed", () => {
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          fc.string(),
+          fc.json(),
+          fc.anything(),
+          fc.record({
+            error: fc.oneof(fc.string(), fc.boolean(), fc.constant(null)),
+            latestLedger: fc.oneof(
+              fc.integer(),
+              fc.string(),
+              fc.constant(null),
+            ),
+            minResourceFee: fc.oneof(
+              fc.string(),
+              fc.integer(),
+              fc.constant(undefined),
+            ),
+            events: fc.array(fc.anything(), { maxLength: 5 }),
+            stateChanges: fc.array(fc.anything(), { maxLength: 5 }),
+          }),
+        ),
+        (hostilePayload) => {
+          let summary: ReturnType<typeof summarizeSimulation> | undefined;
+          expect(() => {
+            summary = summarizeSimulation(hostilePayload);
+          }).not.toThrow();
+
+          expect(summary).toBeDefined();
+          expect([
+            "success",
+            "failed",
+            "needs-restore",
+            "unavailable",
+          ]).toContain(summary!.status);
+          expect(["ok", "review", "blocked"]).toContain(summary!.risk);
+
+          if (
+            summary!.status === "failed" ||
+            summary!.status === "unavailable"
+          ) {
+            expect(summary!.risk).toBe("blocked");
+          }
+        },
+      ),
+      { seed: FUZZ_SEED, numRuns: 250 },
+    );
   });
 });
