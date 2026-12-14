@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { generateSummary } from "../../src/summary";
-import { resolveLocale, esLocale, frLocale } from "../../src/locales/index";
+import {
+  resolveLocale,
+  esLocale,
+  frLocale,
+  ptLocale,
+  deLocale,
+} from "../../src/locales/index";
 
 describe("Summary generation", () => {
   it("generates basic summary without invocation or effects", () => {
@@ -316,5 +322,112 @@ describe("Summary generation", () => {
     expect(resolveLocale("es")).toBe(esLocale);
     expect(resolveLocale("fr")).toBe(frLocale);
     expect(resolveLocale("unknown").deployContract).toBe("Deploy contract");
+  });
+
+  it("supports Portuguese (pt) and German (de) built-in locales", () => {
+    const inv = {
+      contractId: "CTOKEN",
+      functionName: "transfer",
+      args: [],
+      specSource: "sac-builtin" as const,
+    };
+    const effects = [
+      {
+        tokenContractId: "CTOKEN",
+        account: "GUSER",
+        delta: "-100",
+        symbol: "USDC",
+        decimals: 7,
+        formatted: "100",
+      },
+      {
+        tokenContractId: "CTOKEN2",
+        account: "GUSER",
+        delta: "50",
+        symbol: "XLM",
+        decimals: 7,
+        formatted: "50",
+      },
+    ];
+
+    const ptSummary = generateSummary(
+      inv,
+      [],
+      effects,
+      { status: "success", warnings: [] },
+      "GUSER",
+      "pt",
+      [
+        {
+          type: "payment",
+          destination: "GDEST",
+          asset: "XLM",
+          amount: "10",
+        },
+      ],
+      [{ type: "restoreFootprint", readWriteKeys: ["k1"] }],
+    );
+    expect(ptSummary).toContain("Chamar transfer no contrato CTOKEN");
+    expect(ptSummary).toContain("Você gasta 100 USDC");
+    expect(ptSummary).toContain("Você recebe 50 XLM");
+    expect(ptSummary).toContain("Enviar 10 XLM para GDEST");
+    expect(ptSummary).toContain("Restaurar 1 entrada arquivada do ledger");
+
+    const deSummary = generateSummary(
+      inv,
+      [],
+      effects,
+      { status: "success", warnings: [] },
+      "GUSER",
+      "de",
+      [
+        {
+          type: "changeTrust",
+          asset: "USDC",
+          limit: "0",
+          isRevocation: true,
+        },
+      ],
+      [
+        {
+          type: "extendFootprintTtl",
+          extendTo: 1000,
+          readOnlyKeys: ["k1", "k2"],
+        },
+      ],
+    );
+    expect(deSummary).toContain("transfer auf Vertrag CTOKEN aufrufen");
+    expect(deSummary).toContain("Sie geben 100 USDC aus");
+    expect(deSummary).toContain("Sie erhalten 50 XLM");
+    expect(deSummary).toContain("Trustline für USDC entfernen");
+    expect(deSummary).toContain(
+      "TTL auf 1000 Ledger für 2 Ledgereinträge verlängern",
+    );
+
+    expect(resolveLocale("pt")).toBe(ptLocale);
+    expect(resolveLocale("de")).toBe(deLocale);
+    expect(resolveLocale("PT")).toBe(ptLocale);
+    expect(resolveLocale("DE")).toBe(deLocale);
+
+    for (const loc of [ptLocale, deLocale]) {
+      expect(loc.deployContract).toBeTruthy();
+      expect(loc.uploadContractCode).toBeTruthy();
+      expect(loc.readsBalance("GA1", "CTOKEN")).toContain("GA1");
+      expect(loc.readsAllowance("GA1", "GA2", "CTOKEN")).toContain("GA2");
+      expect(loc.readsDecimals("CTOKEN")).toContain("CTOKEN");
+      expect(loc.readsName("CTOKEN")).toContain("CTOKEN");
+      expect(loc.readsSymbol("CTOKEN")).toContain("CTOKEN");
+      expect(loc.authorizeCalls(1, 1)).toContain("1");
+      expect(loc.authorizeCalls(2, 2)).toContain("2");
+      expect(loc.simulationFailed("err")).toContain("err");
+      expect(loc.simulationUnavailable).toBeTruthy();
+      expect(loc.classicPayment("10", "XLM", "GDEST")).toContain("GDEST");
+      expect(loc.classicChangeTrust("USDC", "100")).toContain("100");
+      expect(loc.classicRevokeTrust("USDC")).toContain("USDC");
+      expect(loc.extendFootprintTtl(500, 1)).toContain("500");
+      expect(loc.extendFootprintTtl(500, 3)).toContain("3");
+      expect(loc.restoreFootprint(1)).toContain("1");
+      expect(loc.restoreFootprint(4)).toContain("4");
+    }
   });
 });
