@@ -18,6 +18,8 @@ Beside each fixture is a reviewed and locked expected result file: `*.expected.j
 test/fixtures/
 ├── classic.json
 ├── classic.expected.json
+├── dex_liquidity_swap.json
+├── dex_liquidity_swap.expected.json
 ├── expired_auth.json
 ├── expired_auth.expected.json
 ├── feebump.json
@@ -58,6 +60,7 @@ test/fixtures/
 | `transfer_auth.json`        | Testnet          | Authorization entries authorizing token transfer with address credentials.                                     |
 | `feebump.json`              | Testnet          | Fee-bumped transaction envelope (`FeeBumpTransaction`) wrapping a Soroban invocation.                          |
 | `classic.json`              | Testnet          | Classic Stellar operation (`payment`) transaction envelope.                                                    |
+| `dex_liquidity_swap.json`   | Testnet          | Soroban DEX AMM multi-token liquidity pool `swap` invocation with two token transfer diagnostic events.        |
 | `fixture_forward.json`      | Testnet          | Contract invocation of a router `forward()` function.                                                          |
 | `forward_with_meta.json`    | Testnet          | Router call with simulation failure.                                                                           |
 | `wrong_network.json`        | Public / Testnet | Envelope constructed for Stellar Public network presented against Testnet passphrase (`NETWORK_MISMATCH`).     |

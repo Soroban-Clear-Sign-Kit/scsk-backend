@@ -1,0 +1,83 @@
+{
+  "captureInfo": {
+    "network": "testnet",
+    "capturedAt": "2026-12-14T09:45:00Z",
+    "method": "synthetic-sdk-xdr",
+    "note": "Soroban DEX AMM multi-token liquidity pool swap (500 Token A in -> 495 Token B out) with two diagnostic transfer events."
+  },
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "xdr": "AAAAAgAAAACKHGoJlvcC+kPnIKPhQhxFVRDWaCjhBF0UQT9QsWnc9QAAYagAAAAAAAAAKwAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAAB15KLcsJwPM/q9+uf9O9NUEpVqLl5/JtFDqLIQrTRzmEAAAAEc3dhcAAAAAUAAAASAAAAAAAAAACKHGoJlvcC+kPnIKPhQhxFVRDWaCjhBF0UQT9QsWnc9QAAABIAAAABAiMW1feUd3ZLcRjgE9iehksTK/dzffBv3Dfe+pgGyKUAAAASAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgAAAAAAAAAAAAAAASoF8gAAAAAKAAAAAAAAAAAAAAABJBARAAAAAAAAAAAAAAAAAA==",
+  "sim": {
+    "id": "dex-swap-sim-1",
+    "latestLedger": 5100000,
+    "minResourceFee": "20000",
+    "transactionData": {
+      "_data": {
+        "ext": "v0",
+        "resources": {
+          "footprint": {
+            "readOnly": [],
+            "readWrite": []
+          },
+          "instructions": 450000,
+          "readBytes": 512,
+          "writeBytes": 512
+        },
+        "resourceFee": "20000"
+      }
+    },
+    "events": [
+      {
+        "in_successful_contract_call": true,
+        "event": {
+          "ext": "v0",
+          "contract_id": "022316d5f79477764b7118e013d89e864b132bf7737df06fdc37defa9806c8a5",
+          "type": "contract",
+          "body": {
+            "v0": {
+              "topics": [
+                { "symbol": "transfer" },
+                {
+                  "address": "GCFBY2QJS33QF6SD44QKHYKCDRCVKEGWNAUOCBC5CRAT6UFRNHOPK34B"
+                },
+                {
+                  "address": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                },
+                { "string": "TOKENA" }
+              ],
+              "data": { "i128": "5000000000" }
+            }
+          }
+        }
+      },
+      {
+        "in_successful_contract_call": true,
+        "event": {
+          "ext": "v0",
+          "contract_id": "0000000000000000000000000000000000000000000000000000000000000000",
+          "type": "contract",
+          "body": {
+            "v0": {
+              "topics": [
+                { "symbol": "transfer" },
+                {
+                  "address": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                },
+                {
+                  "address": "GCFBY2QJS33QF6SD44QKHYKCDRCVKEGWNAUOCBC5CRAT6UFRNHOPK34B"
+                },
+                { "string": "TOKENB" }
+              ],
+              "data": { "i128": "4950000000" }
+            }
+          }
+        }
+      }
+    ],
+    "result": {
+      "auth": [],
+      "retval": { "i128": "4950000000" }
+    },
+    "_parsed": true
+  }
+}
