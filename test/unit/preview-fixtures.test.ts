@@ -28,6 +28,11 @@ interface FixtureExpected {
 }
 
 const EXPECTED_FIXTURE_RESULTS: Record<string, FixtureExpected> = {
+  "dex_liquidity_swap.json": {
+    risk: "review",
+    warnings: ["SPEC_UNAVAILABLE"],
+    functionName: "swap",
+  },
   "expired_auth.json": {
     risk: "blocked",
     warnings: ["AUTH_EXPIRED", "SIMULATION_FAILED", "SPEC_UNAVAILABLE"],
