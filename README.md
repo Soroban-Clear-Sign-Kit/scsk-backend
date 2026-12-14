@@ -9,6 +9,9 @@ The Core Engine of the **Soroban Clear-Sign Kit (SCSK)** provides robust, fail-c
 - **ScVal AST Parser (`scval.ts`)**: Recursive conversion of Soroban `ScVal` representations into rich, human-readable `DisplayValue` structures with recursion depth limits to prevent stack exhaustion.
 - **Event Decoder (`decodeEvent`)**: Decodes contract diagnostic and emission events against contract specs and raw fallback formatting.
 - **State Overrides (`decodeLedgerEntry`)**: Analyzes `LedgerEntry` mutations (such as `contractData`) to provide clear visual diffs of state changes before transaction signing.
+- **Classic & Footprint Operations (`classic.ts`, `footprint.ts`)**: Structured decoding and human-readable summaries for classic Stellar `payment` and `changeTrust` operations as well as Soroban `extendFootprintTtl` and `restoreFootprint` operations.
+- **Pluggable Policy & Resource Analytics (`policy.ts`, `resources.ts`)**: Seven built-in fail-closed security rules (including `UNLIMITED_APPROVAL`, `ADMIN_CHANGE`, `CONTRACT_WASM_UPDATE`, `FLASH_LOAN_CALLBACK`) and offline resource/fee-cushion estimation (`estimateTransactionResources`).
+- **Localization & CLI (`locales/`, `bin/clearsign.js`)**: Built-in English (`en`), Spanish (`es`), and French (`fr`) summary tables plus a zero-dependency `clearsign` CLI for terminal/CI inspection.
 - **Security-First Architecture**: Strictly follows a "fail-closed" security policy where unsupported or malformed payloads produce clear `review` or `blocked` warnings rather than misleading approvals.
 
 ## Quick Start
@@ -114,14 +117,27 @@ pnpm run build && pnpm run test:examples
 
 ## Installation
 
-Install directly from GitHub release tag `v0.2.0` (or from npm once `@clearsign/core` is published to the npm registry) alongside the peer dependency `@stellar/stellar-sdk`:
+Install directly from GitHub release tag `v0.3.0` (or from npm once `@clearsign/core` is published to the npm registry) alongside the peer dependency `@stellar/stellar-sdk`:
 
 ```bash
 # Install from GitHub release tag (works today)
-pnpm add github:Soroban-Clear-Sign-Kit/scsk-backend#v0.2.0 @stellar/stellar-sdk
+pnpm add github:Soroban-Clear-Sign-Kit/scsk-backend#v0.3.0 @stellar/stellar-sdk
 
 # Or via npm (once published to npmjs.com)
 npm install @clearsign/core @stellar/stellar-sdk
+```
+
+### CLI Usage
+
+```bash
+# Decode an envelope offline
+npx clearsign <base64-xdr> --policy --locale es
+
+# Machine-readable JSON via stdin
+echo "<base64-xdr>" | npx clearsign --json
+
+# Full live preview against Stellar Testnet RPC
+npx clearsign <base64-xdr> --rpc https://soroban-testnet.stellar.org --policy
 ```
 
 The package provides dual ESM and CommonJS exports with full TypeScript typings out of the box:
@@ -152,16 +168,15 @@ pnpm run build
 - **TypeDoc API Reference**: Generate full HTML API documentation by running `pnpm run docs:api` (outputs to `docs/api/`).
 - **[SECURITY-MODEL.md](SECURITY-MODEL.md)**: Security claims catalog (`SM-01` through `SM-10`) and test mappings.
 - **[docs/RULES.md](docs/RULES.md)**: Policy engine built-in rules, severity levels, and configuration.
-- **[docs/WARNINGS.md](docs/WARNINGS.md)**: Exhaustive list of all 36 ClearSign warning codes and triggers.
+- **[docs/WARNINGS.md](docs/WARNINGS.md)**: Exhaustive list of all 37 ClearSign warning codes and triggers.
 - **[docs/FIXTURES.md](docs/FIXTURES.md)**: Guide to recorded fixtures and recording script.
 
 ## Known Limitations
 
 - **Single Soroban invocation per transaction**: Transactions containing more than one `invokeHostFunction` operation fail closed with `ENVELOPE_MALFORMED`.
-- **Classic Stellar operations**: Non-Soroban operations (`payment`, `changeTrust`, `manageSellOffer`, etc.) are listed in `envelope.operations` and flagged `CLASSIC_OP_NOT_DECODED` (`review`), rather than decoded into structured human summaries.
-- **Soroban footprint operations**: `extendFootprintTtl` and `restoreFootprint` operations are currently treated as non-invocation operations (`CLASSIC_OP_NOT_DECODED`) rather than decoded with dedicated summaries.
+- **Other classic Stellar operations**: `payment` and `changeTrust` are decoded into structured summaries (`classicOperations`); other classic operations (`manageSellOffer`, `pathPaymentStrictSend`, `setOptions`, `accountMerge`, etc.) are listed in `envelope.operations` and flagged `CLASSIC_OP_NOT_DECODED` (`review`).
 - **RPC trust boundary**: Contract specs (`contractspecv0`) and simulation results returned by a Soroban RPC node are unauthenticated presentation hints. High-assurance wallets should pin trusted RPC origins via `allowlist` or inject audited Wasm bytes via `specs` alongside `Intent` verification (see [SECURITY-MODEL.md](SECURITY-MODEL.md)).
-- **Localization**: Built-in summary strings currently ship in English (`en`) only; custom `LocaleStrings` can be passed via `options.localeStrings`.
+- **Localization**: Built-in summary strings ship in English (`en`), Spanish (`es`), and French (`fr`); additional languages can be passed via `options.locale` / `options.localeStrings`.
 
 ## Testing & Quality Checks
 

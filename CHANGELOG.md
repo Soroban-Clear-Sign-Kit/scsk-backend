@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+### Added
+
+- Classic Stellar `payment` and `changeTrust` operation decoder (`decodeClassicOperation`, `decodeClassicOperations`, `formatClassicOperation` in `src/classic.ts`) wired into `buildPreview` and `ClearSignPreviewSchema`.
+- Soroban `extendFootprintTtl` and `restoreFootprint` operation decoder (`decodeFootprintOperation`, `decodeFootprintOperations`, `formatFootprintOperation`, `extractSorobanData` in `src/footprint.ts`) without spurious `CLASSIC_OP_NOT_DECODED` warnings.
+- Built-in Spanish (`esLocale`) and French (`frLocale`) summary localization tables and `resolveLocale` helper in `src/locales/`.
+- Recorded Soroban DEX AMM multi-token liquidity swap fixture (`test/fixtures/dex_liquidity_swap.json`) and reviewed regression lock (`dex_liquidity_swap.expected.json`).
+- Offline Soroban resource consumption & fee-cushion estimator (`estimateTransactionResources` in `src/resources.ts`).
+- Built-in `FLASH_LOAN_CALLBACK` (`flash-loan-callback`) policy rule in `src/policy.ts` and `WarningCodeEnum` in `src/errors.ts`.
+- Zero-dependency interactive CLI tool (`bin/clearsign.js`, exposed as `clearsign` bin) supporting positional XDR, `stdin`, `--network`, `--rpc`, `--policy`, `--locale`, and `--json`.
+
+### Fixed
+
+- Prevented `npm_config_dry_run=true` env leakage during `npm publish --dry-run` in `prepublishOnly` and `test/unit/consumer-packaging.test.ts`, and guarded live `npm publish` in `.github/workflows/publish.yml` when `NPM_TOKEN` is unset.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
