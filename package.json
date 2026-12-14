@@ -15,6 +15,9 @@
   "main": "dist/index.cjs",
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
+  "bin": {
+    "clearsign": "./bin/clearsign.js"
+  },
   "sideEffects": false,
   "exports": {
     ".": {
@@ -67,7 +70,8 @@
     "vitest": "^2.1.1"
   },
   "files": [
-    "dist"
+    "dist",
+    "bin"
   ],
   "engines": {
     "node": ">=20"
