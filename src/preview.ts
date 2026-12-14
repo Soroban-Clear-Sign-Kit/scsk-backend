@@ -338,6 +338,9 @@ export async function buildPreview(
         feeBump: envResult.envelope.feeBump,
         memo: envResult.envelope.memo,
         timeBounds: envResult.envelope.timeBounds,
+        ...(envResult.envelope.preconditions
+          ? { preconditions: envResult.envelope.preconditions }
+          : {}),
         operations: envResult.envelope.operations.map((o) => ({
           type: o.type,
           decoded: o.decoded,

@@ -199,6 +199,20 @@ export const ClearSignPreviewSchema = z.object({
         max: z.string(),
       })
       .optional(),
+    preconditions: z
+      .object({
+        ledgerBounds: z
+          .object({
+            minLedger: z.number(),
+            maxLedger: z.number(),
+          })
+          .optional(),
+        minAccountSequence: z.string().optional(),
+        minAccountSequenceAge: z.string().optional(),
+        minAccountSequenceLedgerGap: z.number().optional(),
+        extraSigners: z.array(z.string()).optional(),
+      })
+      .optional(),
     operations: z.array(
       z.object({
         type: z.string(),

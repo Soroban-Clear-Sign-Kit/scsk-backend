@@ -83,6 +83,14 @@ export interface Intent {
   allowedContracts?: string[];
 }
 
+export interface EnvelopePreconditions {
+  ledgerBounds?: { minLedger: number; maxLedger: number };
+  minAccountSequence?: string;
+  minAccountSequenceAge?: string;
+  minAccountSequenceLedgerGap?: number;
+  extraSigners?: string[];
+}
+
 export interface ClearSignPreview {
   version: 1;
   risk: "ok" | "review" | "blocked";
@@ -104,6 +112,7 @@ export interface ClearSignPreview {
     feeBump?: { feeSource: string; fee: string };
     memo?: { type: string; value: string };
     timeBounds?: { min: string; max: string };
+    preconditions?: EnvelopePreconditions;
     operations: { type: string; decoded: boolean }[];
   };
   invocation?: Invocation;

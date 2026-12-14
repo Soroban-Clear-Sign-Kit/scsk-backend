@@ -507,4 +507,38 @@ describe("parseEnvelope", () => {
       );
     }
   });
+
+  it("extracts Stellar Preconditions::V2 fields (ledgerBounds, minSeqNum, age, gap, extraSigners)", () => {
+    const extraSigner = Keypair.random().publicKey();
+    const tx = new TransactionBuilder(account, {
+      fee: "100",
+      networkPassphrase: Networks.TESTNET,
+      ledgerbounds: { minLedger: 500, maxLedger: 1500 },
+      minAccountSequence: "10",
+      minAccountSequenceAge: 60n,
+      minAccountSequenceLedgerGap: 5,
+      extraSigners: [extraSigner],
+    })
+      .addOperation(
+        Operation.payment({
+          destination: source.publicKey(),
+          asset: Asset.native(),
+          amount: "10",
+        }),
+      )
+      .setTimeout(0)
+      .build();
+
+    const res = parseEnvelope(tx.toXDR(), Networks.TESTNET);
+    expect(res.success).toBe(true);
+    if (res.success) {
+      expect(res.envelope.preconditions).toEqual({
+        ledgerBounds: { minLedger: 500, maxLedger: 1500 },
+        minAccountSequence: "10",
+        minAccountSequenceAge: "60",
+        minAccountSequenceLedgerGap: 5,
+        extraSigners: [extraSigner],
+      });
+    }
+  });
 });

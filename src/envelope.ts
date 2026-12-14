@@ -4,10 +4,12 @@ import {
   Transaction,
   MuxedAccount,
   Keypair,
+  StrKey,
   xdr,
 } from "@stellar/stellar-sdk";
 import { MAX_XDR_BASE64_LENGTH } from "./limits.js";
 import { WarningCode } from "./errors.js";
+import { EnvelopePreconditions } from "./types.js";
 
 export interface EnvelopeWarning {
   code: WarningCode;
@@ -24,6 +26,7 @@ export type ParseResult =
         feeBump?: { feeSource: string; fee: string };
         memo?: { type: string; value: string };
         timeBounds?: { min: string; max: string };
+        preconditions?: EnvelopePreconditions;
         operations: { type: string; decoded: boolean; raw: unknown }[];
       };
       innerTransaction: Transaction;
@@ -120,6 +123,33 @@ function verifySignaturesForAccount(
   }
 
   return { checked: true, valid: true };
+}
+
+function decodeExtraSigner(raw: string): string {
+  if (/^[GTXP][A-Z2-7]{55,}$/.test(raw)) {
+    return raw;
+  }
+  try {
+    const buf = Buffer.from(raw, "base64");
+    if (buf.length >= 36) {
+      const discriminant = buf.readInt32BE(0);
+      if (discriminant === 0 && buf.length === 36) {
+        return StrKey.encodeEd25519PublicKey(buf.subarray(4, 36));
+      }
+      if (discriminant === 1 && buf.length === 36) {
+        return StrKey.encodePreAuthTx(buf.subarray(4, 36));
+      }
+      if (discriminant === 2 && buf.length === 36) {
+        return StrKey.encodeSha256Hash(buf.subarray(4, 36));
+      }
+      if (discriminant === 3 && buf.length >= 40) {
+        return StrKey.encodeSignedPayload(buf.subarray(4));
+      }
+    }
+  } catch {
+    // Fallback to raw string if unrecognized
+  }
+  return raw;
 }
 
 export function parseEnvelope(
@@ -288,6 +318,44 @@ export function parseEnvelope(
     }
   }
 
+  const preconditions: EnvelopePreconditions = {};
+  if (innerTransaction.ledgerBounds) {
+    preconditions.ledgerBounds = {
+      minLedger: Number(innerTransaction.ledgerBounds.minLedger),
+      maxLedger: Number(innerTransaction.ledgerBounds.maxLedger),
+    };
+  }
+  if (innerTransaction.minAccountSequence !== undefined) {
+    preconditions.minAccountSequence = String(
+      innerTransaction.minAccountSequence,
+    );
+  }
+  if (
+    innerTransaction.minAccountSequenceAge !== undefined &&
+    String(innerTransaction.minAccountSequenceAge) !== "0"
+  ) {
+    preconditions.minAccountSequenceAge = String(
+      innerTransaction.minAccountSequenceAge,
+    );
+  }
+  if (
+    innerTransaction.minAccountSequenceLedgerGap !== undefined &&
+    Number(innerTransaction.minAccountSequenceLedgerGap) > 0
+  ) {
+    preconditions.minAccountSequenceLedgerGap = Number(
+      innerTransaction.minAccountSequenceLedgerGap,
+    );
+  }
+  if (
+    Array.isArray(innerTransaction.extraSigners) &&
+    innerTransaction.extraSigners.length > 0
+  ) {
+    preconditions.extraSigners = innerTransaction.extraSigners.map((s) =>
+      decodeExtraSigner(String(s)),
+    );
+  }
+  const hasPreconditions = Object.keys(preconditions).length > 0;
+
   const resultEnvelope = {
     source: sourceString,
     sequence: innerTransaction.sequence,
@@ -296,6 +364,7 @@ export function parseEnvelope(
     ...(feeBump ? { feeBump } : {}),
     ...(parsedMemo ? { memo: parsedMemo } : {}),
     ...(parsedTimeBounds ? { timeBounds: parsedTimeBounds } : {}),
+    ...(hasPreconditions ? { preconditions } : {}),
   };
 
   let signatureBound = false;

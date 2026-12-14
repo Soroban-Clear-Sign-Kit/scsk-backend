@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
 import { buildPreview } from "../../src/preview";
+import { resolveContractSpec } from "../../src/spec";
+import { Asset } from "@stellar/stellar-sdk";
 
 const rpcUrl = process.env.STELLAR_RPC_URL;
 const networkPassphrase =
@@ -44,6 +46,9 @@ describe("Live Testnet Integration", () => {
 
       expect(preview.version).toBe(1);
       expect(preview.risk).toBeDefined();
+      for (const warning of preview.warnings) {
+        expect(warning.message).not.toContain("[object Object]");
+      }
 
       if (file === "wrong_network.json") {
         expect(preview.risk).toBe("blocked");
@@ -91,4 +96,34 @@ describe("Live Testnet Integration", () => {
       }
     }, 30000);
   }
+
+  it("resolves native XLM Stellar Asset Contract spec over live Testnet RPC", async () => {
+    const xlmSacId = Asset.native().contractId(networkPassphrase);
+    const res = await resolveContractSpec(xlmSacId, {
+      rpcUrl,
+      networkPassphrase,
+      allowHttp: rpcUrl.startsWith("http://"),
+    });
+
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.source).toBe("sac-builtin");
+    }
+  }, 30000);
+
+  it("returns typed NOT_FOUND without throwing for an undeployed contract ID on live Testnet RPC", async () => {
+    const missingContractId =
+      "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4";
+    const res = await resolveContractSpec(missingContractId, {
+      rpcUrl,
+      networkPassphrase,
+      allowHttp: rpcUrl.startsWith("http://"),
+    });
+
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(["NOT_FOUND", "RPC_ERROR"]).toContain(res.error.reason);
+      expect(res.error.message).not.toContain("[object Object]");
+    }
+  }, 30000);
 });

@@ -683,10 +683,7 @@ export async function resolveContractSpec(
             `RPC timed out after ${timeoutMs}ms while reading contract instance`,
           );
         }
-        const msg =
-          ledgerRes.error instanceof Error
-            ? ledgerRes.error.message
-            : String(ledgerRes.error);
+        const msg = formatErrorMessage(ledgerRes.error);
         return fail(
           "RPC_ERROR",
           "SPEC_UNAVAILABLE",
@@ -728,10 +725,7 @@ export async function resolveContractSpec(
             `RPC timed out after ${timeoutMs}ms while reading contract instance`,
           );
         }
-        const msg =
-          instRes.error instanceof Error
-            ? instRes.error.message
-            : String(instRes.error);
+        const msg = formatErrorMessage(instRes.error);
         if (/not found|404|missing/i.test(msg)) {
           return fail(
             "NOT_FOUND",
@@ -811,10 +805,7 @@ export async function resolveContractSpec(
             `RPC timed out after ${timeoutMs}ms while reading contract code`,
           );
         }
-        const msg =
-          codeRes.error instanceof Error
-            ? codeRes.error.message
-            : String(codeRes.error);
+        const msg = formatErrorMessage(codeRes.error);
         return fail(
           "RPC_ERROR",
           "SPEC_UNAVAILABLE",
@@ -854,10 +845,7 @@ export async function resolveContractSpec(
             `RPC timed out after ${timeoutMs}ms while reading contract Wasm`,
           );
         }
-        const msg =
-          codeRes.error instanceof Error
-            ? codeRes.error.message
-            : String(codeRes.error);
+        const msg = formatErrorMessage(codeRes.error);
         if (/not found|404|missing/i.test(msg)) {
           return fail(
             "NOT_FOUND",
@@ -1014,28 +1002,8 @@ export async function loadSpec(
     }
     const instance = instRes.value;
 
-    let isSac = false;
-    let wasmHashId: string | undefined;
-
-    if ("executable" in instance) {
-      const executable = (instance as unknown as Record<string, unknown>)
-        .executable as Record<string, unknown> | undefined;
-      if (
-        executable &&
-        typeof (executable.switch as () => unknown) === "function"
-      ) {
-        const type = (executable.switch as () => { name: string })();
-        if (type.name === "contractExecutableToken") {
-          isSac = true;
-        } else if (type.name === "contractExecutableWasm") {
-          wasmHashId = (
-            executable.wasmHash as () => { toString: (enc: string) => string }
-          )()?.toString("hex");
-        }
-      } else if (executable?.wasmHash) {
-        wasmHashId = String(executable.wasmHash);
-      }
-    }
+    const { isSac, wasmHash: wasmHashId } =
+      parseExecutableFromInstance(instance);
 
     if (isSac) {
       _wasmHashCache.set(networkKey, "SAC");

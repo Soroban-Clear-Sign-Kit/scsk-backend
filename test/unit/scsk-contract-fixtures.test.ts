@@ -101,6 +101,10 @@ describe("scsk-contract v0.4.0 deterministic fixture bundle (26 scenarios)", () 
       }
       if (fixture.scenario_id === "26_envelope_preconditions_v2") {
         expect(parsed.envelope.timeBounds).toBeDefined();
+        expect(parsed.envelope.preconditions).toEqual({
+          ledgerBounds: { minLedger: 100, maxLedger: 2000 },
+          minAccountSequence: "1",
+        });
       }
 
       // 4. Decode every SorobanAuthorizationEntry through @clearsign/core
