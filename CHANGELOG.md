@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Added
 
+- End-to-end wallet clear-sign demo (`examples/clear-sign-demo.js`) with offline JSON-RPC replay and optional live Stellar Testnet (`--rpc`) mode, plus documented expected output in `examples/README.md`.
+- Stellar `Preconditions::V2` parsing (`ledgerBounds`, `minAccountSequence`, `minAccountSequenceAge`, `minAccountSequenceLedgerGap`, and StrKey-decoded `extraSigners`) on `parseEnvelope`, `ClearSignPreview`, and `ClearSignPreviewSchema`.
+- Optional `policy` (`PolicyConfig | boolean`) and `knownSpenders` integration directly in `buildPreview`, plus forwarding `options.rpcTimeoutMs` to invocation, simulation, and auth decoding.
+- Property-based `fast-check` fuzz suites for `extractContractSpecSection` (hostile/corrupted Wasm binaries) and `summarizeSimulation` (hostile RPC JSON/objects).
+- Live Testnet integration tests for `resolveContractSpec` (native XLM SAC and undeployed contract IDs).
+- Architecture overview and Known Limitations section in `README.md`.
 - Node 20 and Node 22 CI testing matrix in `.github/workflows/ci.yml`.
 - Multi-version `@stellar/stellar-sdk` matrix job testing compatibility across oldest (`17.1.0`) and newest (`17.4.0`) supported SDK releases.
 - Automated dependency update configuration via `.github/dependabot.yml` targeting npm dependencies and GitHub Actions weekly.
@@ -52,6 +60,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed CI and `pnpm run check` / `prepublishOnly` build order so `pnpm run build` runs before `check:packaging` (`publint && attw --pack`) on clean clones.
+- Isolated `npm pack` cache and tarball destination in `test/unit/consumer-packaging.test.ts` and ensured `dist/` builds on clean clones.
+- Fixed Stellar Asset Contract detection in `loadSpec` for `@stellar/stellar-sdk` 17.x (`contractExecutableStellarAsset`), added `rpcTimeoutMs` and `maxWasmBytes` guards, and eliminated `[object Object]` RPC error messages.
+- Fixed `examples/summarize-simulation.js` (`summary.resources`), `README.md` Quick Start (`preview.summary.join("\n")`), and replaced hardcoded local links in `SECURITY-MODEL.md` with repository-relative paths.
 - Unwrapped `createContract` and `_attributes` payloads in `decodeInvocation` for `hostFunctionTypeCreateContract`.
 - Aligned `SECURITY-MODEL.md`, `README.md`, `docs/API.md`, `docs/DECISIONS.md`, and `docs/BACKLOG.md` with the current implementation.
 
