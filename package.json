@@ -40,7 +40,7 @@
     "check:security-model": "node scripts/check-security-model.js",
     "check:packaging": "publint && attw --pack",
     "docs:api": "typedoc",
-    "test:examples": "node examples/decode-envelope.js && node examples/summarize-simulation.js && node examples/evaluate-policy.js",
+    "test:examples": "node examples/decode-envelope.js && node examples/summarize-simulation.js && node examples/evaluate-policy.js && node examples/clear-sign-demo.js",
     "test": "vitest run --dir test/unit",
     "test:integration": "vitest run --dir test/integration",
     "test:coverage": "vitest run --dir test/unit --coverage",

@@ -66,4 +66,27 @@ describe("Offline Runnable Examples", () => {
     expect(output).toContain("APPROVAL_NEW_SPENDER");
     expect(output).toContain("[SUCCESS] Policy evaluated cleanly offline!");
   });
+
+  it("runs examples/clear-sign-demo.js end-to-end offline", () => {
+    const scriptPath = path.join(rootDir, "examples/clear-sign-demo.js");
+    const output = execSync(`node "${scriptPath}"`, {
+      cwd: rootDir,
+      encoding: "utf8",
+    });
+
+    expect(output).toContain(
+      "=== Soroban Clear-Sign Kit: End-to-End Wallet Demo ===",
+    );
+    expect(output).toContain("--- Scenario 1: Verified SAC Transfer ---");
+    expect(output).toContain("Invocation  : transfer()");
+    expect(output).toContain("--- Scenario 2: Intent Mismatch Attack ---");
+    expect(output).toContain("Risk Level  : blocked");
+    expect(output).toContain("INTENT_MISMATCH");
+    expect(output).toContain("Wallet Action: SIGNING BLOCKED");
+    expect(output).toContain(
+      "--- Scenario 3: Policy Check (Unlimited Approval) ---",
+    );
+    expect(output).toContain("UNLIMITED_APPROVAL");
+    expect(output).toContain("[SUCCESS] End-to-end ClearSign demo completed!");
+  });
 });

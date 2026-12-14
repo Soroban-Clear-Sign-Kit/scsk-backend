@@ -22,10 +22,11 @@ console.log(`- Risk Level   : ${summary.risk}`);
 console.log(`- Events Count : ${summary.events.length}`);
 console.log(`- State Changes: ${summary.stateChanges.length}`);
 
-if (summary.resourceUsage) {
-  console.log(`- CPU (inst)   : ${summary.resourceUsage.cpuInstructions}`);
-  console.log(`- Memory (B)   : ${summary.resourceUsage.memoryBytes}`);
-  console.log(`- Min Fee      : ${summary.resourceUsage.minResourceFee}`);
+if (summary.resources) {
+  console.log(`- CPU (inst)   : ${summary.resources.instructions}`);
+  console.log(`- Read Bytes   : ${summary.resources.readBytes}`);
+  console.log(`- Write Bytes  : ${summary.resources.writeBytes}`);
+  console.log(`- Min Fee      : ${summary.minResourceFee ?? "n/a"}`);
 }
 
 // 2. Decode the first simulation event offline
